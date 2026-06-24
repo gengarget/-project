@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# Local runtime data
+data/*.db
+data/runs/*.db
+
+# Build outputs
+build/
+dist/
+*.zip
+*.apk
+*.aab
+
+# Generated delivery bundles
+Final_Submission_Package/
+Source_Code_Package/
+Team_Delivery/
+
+# Android / Gradle
+android-native/.gradle/
+android-native/.idea/
+android-native/.kotlin/
+android-native/local.properties
+android-native/app/build/
+android-native/build/
+
+# Presentation build artifacts
+presentation/build/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.iml

@@ -1,0 +1,17 @@
+{
+  "name": "Optimal Samples Selection System",
+  "short_name": "Optimal Samples",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6efe3",
+  "theme_color": "#b6512d",
+  "description": "A mobile-friendly system for solving optimal sample selection coverage problems.",
+  "icons": [
+    {
+      "src": "/static/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

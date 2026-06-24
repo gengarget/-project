@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Optimal Samples Selection System - Phone Standalone</title>
+  <style>
+    :root {
+      --bg: #f6efe3;
+      --panel: rgba(255, 252, 245, 0.96);
+      --panel-strong: #fffaf0;
+      --ink: #24313d;
+      --muted: #6f7a84;
+      --accent: #b6512d;
+      --accent-2: #1f6f78;
+      --border: rgba(36, 49, 61, 0.12);
+      --shadow: 0 18px 40px rgba(36, 49, 61, 0.1);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(182, 81, 45, 0.18), transparent 30%),
+        radial-gradient(circle at bottom right, rgba(31, 111, 120, 0.16), transparent 24%),
+        linear-gradient(160deg, #f8f1e8 0%, #f6efe3 42%, #ece6d8 100%);
+    }
+
+    .page-shell {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 18px 14px 38px;
+    }
+
+    .hero { margin-bottom: 14px; }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .language-box {
+      min-width: 110px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .language-box span {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent-2);
+      font-size: 0.82rem;
+    }
+
+    h1, h2 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    h1 {
+      font-size: clamp(1.8rem, 7vw, 3rem);
+      line-height: 1.05;
+      max-width: 12ch;
+    }
+
+    h2 {
+      margin-bottom: 14px;
+      font-size: 1.2rem;
+    }
+
+    .range-note {
+      margin: -4px 0 14px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-top: 16px;
+      backdrop-filter: blur(8px);
+    }
+
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.95rem;
+    }
+
+    input, select, textarea, button {
+      font: inherit;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: white;
+      color: var(--ink);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 88px;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 16px 0;
+    }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 16px;
+      cursor: pointer;
+      background: #ece3d5;
+      color: var(--ink);
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), #d37c4d);
+      color: white;
+    }
+
+    .hidden { display: none; }
+
+    .summary-card, .history-item, .group-card, .comparison-card {
+      background: var(--panel-strong);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .summary-card {
+      line-height: 1.65;
+      margin-bottom: 14px;
+      white-space: pre-line;
+    }
+
+    .groups, .history, .comparison-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .comparison-grid { grid-template-columns: 1fr; }
+    .comparison-card-best {
+      border-color: rgba(31, 111, 120, 0.45);
+      box-shadow: inset 0 0 0 1px rgba(31, 111, 120, 0.1);
+    }
+
+    .history-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .history-meta {
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .section-gap { margin-top: 18px; }
+
+    @media (max-width: 560px) {
+      .grid-form { grid-template-columns: 1fr; }
+      .page-shell { padding: 14px 10px 28px; }
+      .hero-top { flex-direction: column; }
+      .language-box { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-shell">
+    <section class="hero">
+      <div class="hero-top">
+        <p class="eyebrow" id="eyebrow">Phone Standalone Edition</p>
+        <label class="language-box">
+          <span id="language-label">Language</span>
+          <select id="language-select">
+            <option value="zh">中文</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+      </div>
+      <h1 id="page-title">Optimal Samples Selection System</h1>
+    </section>
+
+    <section class="panel">
+      <h2 id="parameters-heading">Parameters</h2>
+      <p class="range-note" id="range-rule">Rule: 45 &lt;= m &lt;= 54, 7 &lt;= n &lt;= 25, 4 &lt;= k &lt;= 7, 3 &lt;= s &lt;= j &lt;= k &lt;= n &lt;= m</p>
+      <form class="grid-form" onsubmit="return false;">
+        <label>
+          <span id="m-label">m (45-54)</span>
+          <input type="number" id="m" min="45" max="54" value="45" required />
+        </label>
+        <label>
+          <span id="n-label">n (7-25)</span>
+          <input type="number" id="n" min="7" max="25" value="8" required />
+        </label>
+        <label>
+          <span id="k-label">k (4-7)</span>
+          <input type="number" id="k" min="4" max="7" value="6" required />
+        </label>
+        <label>
+          <span id="j-label">j (s-k)</span>
+          <input type="number" id="j" min="3" max="7" value="5" required />
+        </label>
+        <label>
+          <span id="s-label">s (3-7)</span>
+          <input type="number" id="s" min="3" max="7" value="5" required />
+        </label>
+        <label>
+          <span id="mode-label">Coverage mode</span>
+          <select id="mode">
+            <option value="ONE">ONE</option>
+            <option value="AT_LEAST_T">AT_LEAST_T</option>
+            <option value="ALL">ALL</option>
+          </select>
+        </label>
+        <label>
+          <span id="profile-label">Solver profile</span>
+          <select id="profile">
+            <option value="FAST">FAST</option>
+            <option value="BALANCED" selected>BALANCED</option>
+            <option value="STRONG">STRONG</option>
+          </select>
+        </label>
+        <label id="quota-wrapper" class="hidden">
+          <span id="quota-label">Quota</span>
+          <input type="number" id="quota" min="1" value="4" />
+        </label>
+      </form>
+
+      <div class="button-row">
+        <button id="random-btn" type="button">Randomly Select n Numbers</button>
+        <button id="solve-btn" type="button" class="primary">Solve and Save</button>
+        <button id="compare-btn" type="button">Compare Profiles</button>
+      </div>
+
+      <label>
+        <span id="numbers-label">Selected numbers (exactly n unique values in 1..m)</span>
+        <textarea id="numbers" placeholder="Example: 1, 2, 3, 4, 5, 6, 7, 8"></textarea>
+      </label>
+    </section>
+
+    <section class="panel">
+      <h2 id="result-heading">Current Result</h2>
+      <div id="summary" class="summary-card">No run yet.</div>
+      <div id="groups" class="groups"></div>
+      <h2 class="section-gap" id="comparison-heading">Profile Comparison</h2>
+      <div id="comparison" class="comparison-grid">
+        <div class="summary-card">No comparison yet.</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 id="history-heading">Saved Runs</h2>
+      <div id="history" class="history"></div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "optimal_samples_phone_runs_v1";
+    const LANGUAGE_KEY = "optimal_samples_phone_language_v1";
+
+    const elements = {
+      m: document.getElementById("m"),
+      n: document.getElementById("n"),
+      k: document.getElementById("k"),
+      j: document.getElementById("j"),
+      s: document.getElementById("s"),
+      mode: document.getElementById("mode"),
+      profile: document.getElementById("profile"),
+      quota: document.getElementById("quota"),
+      quotaWrapper: document.getElementById("quota-wrapper"),
+      numbers: document.getElementById("numbers"),
+      randomBtn: document.getElementById("random-btn"),
+      solveBtn: document.getElementById("solve-btn"),
+      compareBtn: document.getElementById("compare-btn"),
+      summary: document.getElementById("summary"),
+      groups: document.getElementById("groups"),
+      comparison: document.getElementById("comparison"),
+      history: document.getElementById("history"),
+      languageSelect: document.getElementById("language-select"),
+    };
+
+    const translations = {
+      zh: {
+        pageTitle: "最优样本选择系统",
+        pageDocumentTitle: "最优样本选择系统 - 手机版",
+        eyebrow: "手机版本",
+        language: "语言",
+        parameters: "参数设置",
+        modeLabel: "覆盖模式",
+        profileLabel: "求解档位",
+        quotaLabel: "覆盖次数",
+        randomBtn: "随机选择 n 个数字",
+        solveBtn: "求解并保存",
+        compareBtn: "比较不同档位",
+        numbersLabel: "已选数字",
+        numbersPlaceholder: "例如：1, 2, 3, 4, 5, 6, 7, 8",
+        resultHeading: "当前结果",
+        comparisonHeading: "档位对比",
+        historyHeading: "已保存记录",
+        noRunYet: "还没有运行结果。",
+        noComparisonYet: "还没有对比结果。",
+        noSavedRunsYet: "还没有保存记录。",
+        noGroupsReturned: "没有返回分组结果。",
+        group: "分组",
+        run: "记录",
+        profile: "档位",
+        resultGroups: "结果组数",
+        strategy: "求解策略",
+        lowerBoundEstimate: "下界估计",
+        runtime: "运行时间",
+        coverageVerified: "覆盖校验",
+        groupsRemovedByPruning: "冗余剪枝移除组数",
+        repairImprovements: "修复优化次数",
+        restartsUsed: "重启次数",
+        candidateGroupsConsidered: "候选分组数",
+        coverageTargets: "覆盖目标数",
+        sampledCandidates: "是否采样候选",
+        exactSearchEligible: "是否满足精确搜索条件",
+        exactSearchAttempted: "是否尝试精确搜索",
+        exactSearchSucceeded: "精确搜索是否成功",
+        exactSearchNote: "精确搜索说明",
+        yes: "是",
+        no: "否",
+        candidates: "候选数",
+        lowerBound: "下界",
+        sampled: "采样",
+        exactSucceededShort: "精确成功",
+        createdAt: "创建时间",
+        results: "结果组数",
+        view: "查看",
+        exportJson: "导出 JSON",
+        delete: "删除",
+        solvingLocal: "正在手机本地求解...",
+        solvedAndSaved: "已经在手机本地完成求解并保存。",
+        solveFailed: "求解失败。",
+        comparingProfiles: "正在手机本地比较 FAST、BALANCED 和 STRONG...",
+        comparisonFinished: "档位对比已完成。",
+        comparisonFailed: "档位对比失败。",
+        nLessThanM: "n 必须小于或等于 m。",
+        selectedCountExact: "已选数字的数量必须正好等于 n。",
+        selectedUnique: "已选数字不能重复。",
+        selectedRange: "所有数字必须在 1..m 范围内。",
+        parameterRange: "参数必须满足 PDF 范围：45 <= m <= 54，7 <= n <= 25，4 <= k <= 7，3 <= s <= 7，且 s <= j <= k <= n <= m。",
+        sLessThanJ: "s 必须小于或等于 j。",
+        jLessThanK: "j 必须小于或等于 k。",
+        kLessThanN: "k 必须小于或等于 n。",
+        quotaRequired: "AT_LEAST_T 模式下必须填写覆盖次数。",
+        quotaTooLarge: "AT_LEAST_T 模式下，覆盖次数不能超过每个 j-group 中不同 s-subsets 的数量。",
+        exactDisabled: "本次请求已禁用精确搜索。",
+        candidateSamplingActive: "当前实例规模较大，已启用候选采样。",
+        tooManyCandidates: "候选分组数量超出精确搜索上限。",
+        greedyUpperBoundTooLarge: "贪心结果规模过大，超出精确搜索深度上限。",
+        randomGenerated: "已在本地随机生成数字。",
+        loadedRun: "已载入本地保存记录。",
+        exportedRun: "已导出所选记录的 JSON 文件。",
+        deletedRun: "已删除所选本地记录。",
+        modeOne: "至少覆盖一次",
+        modeAtLeastT: "至少覆盖 T 次",
+        modeAll: "覆盖全部 s 子集",
+      },
+      en: {
+        pageTitle: "Optimal Samples Selection System",
+        pageDocumentTitle: "Optimal Samples Selection System - Mobile",
+        eyebrow: "Phone Standalone Edition",
+        language: "Language",
+        parameters: "Parameters",
+        modeLabel: "Coverage mode",
+        profileLabel: "Solver profile",
+        quotaLabel: "Quota",
+        randomBtn: "Randomly Select n Numbers",
+        solveBtn: "Solve and Save",
+        compareBtn: "Compare Profiles",
+        numbersLabel: "Selected numbers",
+        numbersPlaceholder: "Example: 1, 2, 3, 4, 5, 6, 7, 8",
+        resultHeading: "Current Result",
+        comparisonHeading: "Profile Comparison",
+        historyHeading: "Saved Runs",
+        noRunYet: "No run yet.",
+        noComparisonYet: "No comparison yet.",
+        noSavedRunsYet: "No saved runs yet.",
+        noGroupsReturned: "No groups returned.",
+        group: "Group",
+        run: "Run",
+        profile: "Profile",
+        resultGroups: "Result groups",
+        strategy: "Strategy",
+        lowerBoundEstimate: "Lower bound estimate",
+        runtime: "Runtime",
+        coverageVerified: "Coverage verified",
+        groupsRemovedByPruning: "Groups removed by pruning",
+        repairImprovements: "Repair improvements",
+        restartsUsed: "Restarts used",
+        candidateGroupsConsidered: "Candidate groups considered",
+        coverageTargets: "Coverage targets",
+        sampledCandidates: "Sampled candidates",
+        exactSearchEligible: "Exact search eligible",
+        exactSearchAttempted: "Exact search attempted",
+        exactSearchSucceeded: "Exact search succeeded",
+        exactSearchNote: "Exact search note",
+        yes: "Yes",
+        no: "No",
+        candidates: "Candidates",
+        lowerBound: "Lower bound",
+        sampled: "Sampled",
+        exactSucceededShort: "Exact succeeded",
+        createdAt: "Created",
+        results: "results",
+        view: "View",
+        exportJson: "Export JSON",
+        delete: "Delete",
+        solvingLocal: "Solving locally on this phone...",
+        solvedAndSaved: "Solved and saved locally on this phone.",
+        solveFailed: "Solve failed.",
+        comparingProfiles: "Comparing FAST, BALANCED, and STRONG locally...",
+        comparisonFinished: "Profile comparison finished.",
+        comparisonFailed: "Comparison failed.",
+        nLessThanM: "n must be less than or equal to m.",
+        selectedCountExact: "Selected numbers must contain exactly n values.",
+        selectedUnique: "Selected numbers must be unique.",
+        selectedRange: "All selected numbers must fall within 1..m.",
+        parameterRange: "Parameters must satisfy the PDF range: 45 <= m <= 54, 7 <= n <= 25, 4 <= k <= 7, 3 <= s <= 7, and s <= j <= k <= n <= m.",
+        sLessThanJ: "s must be less than or equal to j.",
+        jLessThanK: "j must be less than or equal to k.",
+        kLessThanN: "k must be less than or equal to n.",
+        quotaRequired: "Quota is required for AT_LEAST_T mode.",
+        quotaTooLarge: "For AT_LEAST_T mode, the quota cannot exceed the number of distinct s-subsets in each j-group.",
+        exactDisabled: "Exact search disabled by request.",
+        candidateSamplingActive: "Candidate sampling is active for this instance size.",
+        tooManyCandidates: "Too many candidate groups for the exact-search limit.",
+        greedyUpperBoundTooLarge: "Greedy upper bound is too large for the exact-search depth limit.",
+        randomGenerated: "Random numbers generated locally.",
+        loadedRun: "Loaded a saved local run.",
+        exportedRun: "Exported the selected run as JSON.",
+        deletedRun: "Deleted the selected local run.",
+        modeOne: "Cover at least once",
+        modeAtLeastT: "Cover at least T times",
+        modeAll: "Cover every s-subset",
+      },
+    };
+
+    let currentLanguage = localStorage.getItem(LANGUAGE_KEY) || "zh";
+    let currentDisplayedRun = null;
+    let currentComparisonEntries = [];
+
+    const CoverageMode = {
+      ONE: "ONE",
+      AT_LEAST_T: "AT_LEAST_T",
+      ALL: "ALL",
+    };
+
+    const SolverProfile = {
+      FAST: "FAST",
+      BALANCED: "BALANCED",
+      STRONG: "STRONG",
+    };
+
+    function t(key) {
+      return translations[currentLanguage][key] || translations.en[key] || key;
+    }
+
+    function translateModeLabel(mode) {
+      if (mode === CoverageMode.ONE) return t("modeOne");
+      if (mode === CoverageMode.AT_LEAST_T) return t("modeAtLeastT");
+      return t("modeAll");
+    }
+
+    function applyStaticTranslations() {
+      const isZh = currentLanguage === "zh";
+      document.documentElement.lang = currentLanguage === "zh" ? "zh-CN" : "en";
+      document.title = t("pageDocumentTitle");
+      document.getElementById("eyebrow").textContent = t("eyebrow");
+      document.getElementById("language-label").textContent = t("language");
+      document.getElementById("page-title").textContent = t("pageTitle");
+      document.getElementById("parameters-heading").textContent = t("parameters");
+      document.getElementById("range-rule").textContent = isZh
+        ? "\u53c2\u6570\u89c4\u5219\uff1a45 <= m <= 54\uff0c7 <= n <= 25\uff0c4 <= k <= 7\uff0c3 <= s <= 7\uff0c\u4e14 s <= j <= k <= n <= m"
+        : "Rule: 45 <= m <= 54, 7 <= n <= 25, 4 <= k <= 7, 3 <= s <= 7, and s <= j <= k <= n <= m";
+      document.getElementById("m-label").textContent = "m (45-54)";
+      document.getElementById("n-label").textContent = "n (7-25)";
+      document.getElementById("k-label").textContent = "k (4-7)";
+      document.getElementById("j-label").textContent = "j (s-k)";
+      document.getElementById("s-label").textContent = "s (3-7)";
+      document.getElementById("mode-label").textContent = t("modeLabel");
+      document.getElementById("profile-label").textContent = t("profileLabel");
+      document.getElementById("quota-label").textContent = isZh
+        ? "\u8986\u76d6\u6b21\u6570 (>=1)"
+        : "Quota (>=1)";
+      document.getElementById("random-btn").textContent = t("randomBtn");
+      document.getElementById("solve-btn").textContent = t("solveBtn");
+      document.getElementById("compare-btn").textContent = t("compareBtn");
+      document.getElementById("numbers-label").textContent = isZh
+        ? "\u5df2\u9009\u6570\u5b57\uff08\u5fc5\u987b\u662f 1..m \u8303\u56f4\u5185\u7684 n \u4e2a\u4e0d\u91cd\u590d\u6570\u5b57\uff09"
+        : "Selected numbers (exactly n unique values in 1..m)";
+      elements.numbers.placeholder = t("numbersPlaceholder");
+      document.getElementById("result-heading").textContent = t("resultHeading");
+      document.getElementById("comparison-heading").textContent = t("comparisonHeading");
+      document.getElementById("history-heading").textContent = t("historyHeading");
+      elements.mode.options[0].textContent = t("modeOne");
+      elements.mode.options[1].textContent = t("modeAtLeastT");
+      elements.mode.options[2].textContent = t("modeAll");
+    }
+
+    function applyLanguage(language) {
+      currentLanguage = language === "en" ? "en" : "zh";
+      localStorage.setItem(LANGUAGE_KEY, currentLanguage);
+      elements.languageSelect.value = currentLanguage;
+      applyStaticTranslations();
+      if (currentDisplayedRun) {
+        renderSummary(currentDisplayedRun.runId, currentDisplayedRun.resultCount, currentDisplayedRun.metadata);
+        renderGroups(currentDisplayedRun.groups);
+      } else {
+        elements.summary.textContent = t("noRunYet");
+        elements.groups.innerHTML = "";
+      }
+      renderComparison(currentComparisonEntries);
+      renderHistory();
+    }
+
+    function getNumberField(id) {
+      return Number(elements[id].value);
+    }
+
+    function parseNumbers() {
+      return elements.numbers.value
+        .split(/[\s,]+/)
+        .map((value) => value.trim())
+        .filter(Boolean)
+        .map(Number);
+    }
+
+    function setStatus(message) {
+      void message;
+    }
+
+    function combinations(values, size) {
+      const result = [];
+      const current = [];
+      function backtrack(start) {
+        if (current.length === size) {
+          result.push(current.slice());
+          return;
+        }
+        for (let index = start; index <= values.length - (size - current.length); index += 1) {
+          current.push(values[index]);
+          backtrack(index + 1);
+          current.pop();
+        }
+      }
+      backtrack(0);
+      return result;
+    }
+
+    function combinationCount(n, r) {
+      if (r < 0 || r > n) return 0;
+      let numerator = 1;
+      let denominator = 1;
+      for (let i = 1; i <= r; i += 1) {
+        numerator *= (n - r + i);
+        denominator *= i;
+      }
+      return Math.round(numerator / denominator);
+    }
+
+    function bitCountBigInt(value) {
+      let count = 0;
+      let current = value;
+      while (current > 0n) {
+        if (current & 1n) count += 1;
+        current >>= 1n;
+      }
+      return count;
+    }
+
+    function getProfileConfig(profile) {
+      if (profile === SolverProfile.FAST) {
+        return {
+          candidateLimit: 4000,
+          sampledCandidateTarget: 1800,
+          restarts: 2,
+          choiceWindow: 2,
+          exactCandidateLimit: 120,
+          exactGroupLimit: 7,
+          repairPairSearch: false,
+        };
+      }
+      if (profile === SolverProfile.STRONG) {
+        return {
+          candidateLimit: 80000,
+          sampledCandidateTarget: 12000,
+          restarts: 8,
+          choiceWindow: 6,
+          exactCandidateLimit: 260,
+          exactGroupLimit: 12,
+          repairPairSearch: true,
+        };
+      }
+      return {
+        candidateLimit: 25000,
+        sampledCandidateTarget: 6000,
+        restarts: 4,
+        choiceWindow: 4,
+        exactCandidateLimit: 180,
+        exactGroupLimit: 9,
+        repairPairSearch: true,
+      };
+    }
+
+    function buildSampledCandidates(numbers, k, targetCount) {
+      const ordered = [...numbers].sort((a, b) => a - b);
+      const total = ordered.length;
+      if (k === total) return [ordered];
+
+      const seen = new Set();
+      const candidates = [];
+
+      function addCandidate(candidate) {
+        const key = [...candidate].sort((a, b) => a - b).join(",");
+        if (!seen.has(key)) {
+          seen.add(key);
+          candidates.push(key.split(",").map(Number));
+        }
+      }
+
+      for (let start = 0; start < total; start += 1) {
+        const window = [];
+        for (let offset = 0; offset < k; offset += 1) {
+          window.push(ordered[(start + offset) % total]);
+        }
+        addCandidate(window);
+      }
+
+      for (let skip = 0; skip < total; skip += 1) {
+        const base = ordered.filter((_, index) => index !== skip);
+        if (base.length >= k) {
+          addCandidate(base.slice(0, k));
+          addCandidate(base.slice(-k));
+        }
+      }
+
+      let left = 0;
+      let right = total - 1;
+      while (left < right && candidates.length < targetCount) {
+        const mixed = [];
+        let localLeft = left;
+        let localRight = right;
+        while (mixed.length < k && localLeft <= localRight) {
+          mixed.push(ordered[localLeft]);
+          localLeft += 1;
+          if (mixed.length < k) {
+            mixed.push(ordered[localRight]);
+            localRight -= 1;
+          }
+        }
+        addCandidate(mixed.slice(0, k));
+        left += 1;
+        right -= 1;
+      }
+
+      let seed = 97;
+      while (candidates.length < targetCount) {
+        const picked = [];
+        const used = new Set();
+        let state = seed;
+        while (picked.length < k) {
+          state = (1103515245 * state + 12345) % (2 ** 31);
+          const index = state % total;
+          if (used.has(index)) continue;
+          used.add(index);
+          picked.push(ordered[index]);
+        }
+        addCandidate(picked);
+        seed += 17;
+        if (seed > 100000) break;
+      }
+
+      return candidates;
+    }
+
+    function buildContext(numbers, request, profileConfig) {
+      const ordered = [...numbers].sort((a, b) => a - b);
+      const jGroups = combinations(ordered, request.j);
+      const sSubsetsByJ = jGroups.map((group) => combinations(group, request.s));
+      const totalCandidates = combinationCount(ordered.length, request.k);
+      const sampledCandidates = totalCandidates > profileConfig.candidateLimit;
+      const kGroups = sampledCandidates
+        ? buildSampledCandidates(ordered, request.k, profileConfig.sampledCandidateTarget)
+        : combinations(ordered, request.k);
+
+      let requirementCount = 0;
+      if (request.mode === CoverageMode.ONE) {
+        requirementCount = sSubsetsByJ.length;
+      } else if (request.mode === CoverageMode.AT_LEAST_T) {
+        requirementCount = sSubsetsByJ.length * request.quota;
+      } else {
+        requirementCount = sSubsetsByJ.reduce((sum, subsets) => sum + subsets.length, 0);
+      }
+
+      return {
+        numbers: ordered,
+        kGroups,
+        jGroups,
+        sSubsetsByJ,
+        requirementCount,
+        mode: request.mode,
+        quota: request.quota || 1,
+        sampledCandidates,
+      };
+    }
+
+    function buildCandidateEffect(candidate, context) {
+      const candidateSet = new Set(candidate);
+      return context.sSubsetsByJ.map((subsets) => {
+        if (context.mode !== CoverageMode.ONE) {
+          let mask = 0n;
+          subsets.forEach((subset, index) => {
+            if (subset.every((value) => candidateSet.has(value))) {
+              mask |= (1n << BigInt(index));
+            }
+          });
+          return mask;
+        }
+        let hits = 0;
+        subsets.forEach((subset) => {
+          if (subset.every((value) => candidateSet.has(value))) {
+            hits += 1;
+          }
+        });
+        return hits;
+      });
+    }
+
+    function mergeState(existing, effect, context) {
+      if (context.mode !== CoverageMode.ONE) {
+        return existing.map((value, index) => value | effect[index]);
+      }
+      return existing.map((value, index) => value + effect[index]);
+    }
+
+    function isSolutionComplete(state, context) {
+      for (let index = 0; index < state.length; index += 1) {
+        const value = state[index];
+        if (context.mode === CoverageMode.ONE) {
+          if (value <= 0) return false;
+        } else if (context.mode === CoverageMode.AT_LEAST_T) {
+          if (bitCountBigInt(value) < context.quota) return false;
+        } else {
+          if (bitCountBigInt(value) < context.sSubsetsByJ[index].length) return false;
+        }
+      }
+      return true;
+    }
+
+    function calculateAdditionalUnits(existing, effect, context) {
+      let additional = 0;
+      for (let index = 0; index < existing.length; index += 1) {
+        const oldValue = existing[index];
+        const effectValue = effect[index];
+        if (context.mode === CoverageMode.ONE) {
+          additional += oldValue === 0 && effectValue > 0 ? 1 : 0;
+        } else if (context.mode === CoverageMode.AT_LEAST_T) {
+          additional += Math.min(context.quota, bitCountBigInt(oldValue | effectValue)) - Math.min(context.quota, bitCountBigInt(oldValue));
+        } else {
+          additional += bitCountBigInt(oldValue | effectValue) - bitCountBigInt(oldValue);
+        }
+      }
+      return additional;
+    }
+
+    function validateSolution(groups, indexedCandidates, context) {
+      let state = new Array(context.jGroups.length).fill(context.mode === CoverageMode.ONE ? 0 : 0n);
+      for (const group of groups) {
+        const candidate = indexedCandidates.find((item) => sameGroup(item.group, group));
+        if (!candidate) return false;
+        state = mergeState(state, candidate.effect, context);
+      }
+      return isSolutionComplete(state, context);
+    }
+
+    function sameGroup(left, right) {
+      if (left.length !== right.length) return false;
+      for (let index = 0; index < left.length; index += 1) {
+        if (left[index] !== right[index]) return false;
+      }
+      return true;
+    }
+
+    function pruneRedundant(groups, indexedCandidates, context) {
+      let current = [...groups];
+      let index = 0;
+      while (index < current.length) {
+        const trial = current.filter((_, groupIndex) => groupIndex !== index);
+        if (validateSolution(trial, indexedCandidates, context)) {
+          current = trial;
+        } else {
+          index += 1;
+        }
+      }
+      return current;
+    }
+
+    function greedyCover(indexedCandidates, context, restartIndex, choiceWindow) {
+      let chosen = [];
+      let state = new Array(context.jGroups.length).fill(context.mode === CoverageMode.ONE ? 0 : 0n);
+      let remaining = [...indexedCandidates];
+      let step = 0;
+
+      while (!isSolutionComplete(state, context)) {
+        const ranked = [];
+        remaining.forEach((candidate, index) => {
+          const gain = calculateAdditionalUnits(state, candidate.effect, context);
+          if (gain > 0) ranked.push({ gain, signature: candidate.signature, index });
+        });
+        if (!ranked.length) break;
+        ranked.sort((a, b) => (b.gain - a.gain) || (b.signature - a.signature));
+        const window = Math.min(choiceWindow, ranked.length);
+        const selectedRank = (restartIndex + step) % window;
+        const selected = remaining.splice(ranked[selectedRank].index, 1)[0];
+        chosen.push(selected.group);
+        state = mergeState(state, selected.effect, context);
+        step += 1;
+      }
+
+      const beforePrune = chosen.length;
+      chosen = pruneRedundant(chosen, indexedCandidates, context);
+      return { groups: chosen, pruned: beforePrune - chosen.length };
+    }
+
+    function rebuildWithBudget(baseGroups, indexedCandidates, context, maxTotalSize) {
+      let current = [...baseGroups];
+      let state = new Array(context.jGroups.length).fill(context.mode === CoverageMode.ONE ? 0 : 0n);
+      const selectedKeys = new Set(current.map((group) => group.join(",")));
+
+      for (const group of current) {
+        const candidate = indexedCandidates.find((item) => item.group.join(",") === group.join(","));
+        state = mergeState(state, candidate.effect, context);
+      }
+
+      if (isSolutionComplete(state, context)) return current;
+
+      let remaining = indexedCandidates.filter((candidate) => !selectedKeys.has(candidate.group.join(",")));
+      while (!isSolutionComplete(state, context) && current.length < maxTotalSize) {
+        let bestChoice = null;
+        let bestGain = 0;
+        remaining.forEach((candidate) => {
+          const gain = calculateAdditionalUnits(state, candidate.effect, context);
+          if (gain > bestGain) {
+            bestGain = gain;
+            bestChoice = candidate;
+          }
+        });
+        if (!bestChoice || bestGain <= 0) return null;
+        current.push(bestChoice.group);
+        state = mergeState(state, bestChoice.effect, context);
+        remaining = remaining.filter((candidate) => candidate.group.join(",") !== bestChoice.group.join(","));
+      }
+      if (!isSolutionComplete(state, context)) return null;
+      return pruneRedundant(current, indexedCandidates, context);
+    }
+
+    function improveSolution(groups, indexedCandidates, context, enablePairSearch) {
+      let current = [...groups];
+      let improvements = 0;
+      if (!enablePairSearch || current.length < 4) return { groups: current, improvements };
+
+      let improved = true;
+      while (improved) {
+        improved = false;
+        for (let left = 0; left < current.length; left += 1) {
+          if (improved) break;
+          for (let right = left + 1; right < current.length; right += 1) {
+            const base = current.filter((_, index) => index !== left && index !== right);
+            const repaired = rebuildWithBudget(base, indexedCandidates, context, current.length - 1);
+            if (repaired && repaired.length < current.length) {
+              current = repaired;
+              improvements += 1;
+              improved = true;
+              break;
+            }
+          }
+        }
+      }
+
+      current = pruneRedundant(current, indexedCandidates, context);
+      return { groups: current, improvements };
+    }
+
+    function isBetterSolution(candidate, best) {
+      if (candidate.length !== best.length) return candidate.length < best.length;
+      const candidateSum = candidate.reduce((sum, group) => sum + group.reduce((groupSum, value) => groupSum + value, 0), 0);
+      const bestSum = best.reduce((sum, group) => sum + group.reduce((groupSum, value) => groupSum + value, 0), 0);
+      return candidateSum < bestSum;
+    }
+
+    function estimateLowerBound(indexedCandidates, context) {
+      if (!indexedCandidates.length) return 0;
+      const emptyState = new Array(context.jGroups.length).fill(context.mode === CoverageMode.ONE ? 0 : 0n);
+      let maxGain = 0;
+      indexedCandidates.forEach((candidate) => {
+        maxGain = Math.max(maxGain, calculateAdditionalUnits(emptyState, candidate.effect, context));
+      });
+      if (maxGain <= 0) return 0;
+      return Math.ceil(context.requirementCount / maxGain);
+    }
+
+    function deriveExactSkipReason(request, context, indexedCandidates, groups, profileConfig) {
+      if (!request.allowExact) return t("exactDisabled");
+      if (context.sampledCandidates) return t("candidateSamplingActive");
+      if (indexedCandidates.length > profileConfig.exactCandidateLimit) return t("tooManyCandidates");
+      if (groups.length > profileConfig.exactGroupLimit) return t("greedyUpperBoundTooLarge");
+      return "";
+    }
+
+    function chooseFocusTarget(state, context) {
+      let bestIndex = 0;
+      let bestGap = -1;
+      for (let index = 0; index < state.length; index += 1) {
+        let gap = 0;
+        if (context.mode === CoverageMode.ONE) {
+          gap = state[index] > 0 ? 0 : 1;
+        } else if (context.mode === CoverageMode.AT_LEAST_T) {
+          gap = Math.max(context.quota - bitCountBigInt(state[index]), 0);
+        } else {
+          gap = Math.max(context.sSubsetsByJ[index].length - bitCountBigInt(state[index]), 0);
+        }
+        if (gap > bestGap) {
+          bestGap = gap;
+          bestIndex = index;
+        }
+      }
+      return bestIndex;
+    }
+
+    function calculateFocusGain(state, effect, context, focusIndex) {
+      const oldValue = state[focusIndex];
+      const effectValue = effect[focusIndex];
+      if (context.mode === CoverageMode.ONE) {
+        return oldValue === 0 && effectValue > 0 ? 1 : 0;
+      }
+      if (context.mode === CoverageMode.AT_LEAST_T) {
+        return Math.min(context.quota, bitCountBigInt(oldValue | effectValue)) - Math.min(context.quota, bitCountBigInt(oldValue));
+      }
+      return bitCountBigInt(oldValue | effectValue) - bitCountBigInt(oldValue);
+    }
+
+    function boundedDepthSearch(candidates, context, startIndex, limit, currentState, currentGroups) {
+      if (isSolutionComplete(currentState, context)) return [...currentGroups];
+      if (currentGroups.length >= limit) return null;
+
+      let maxGain = 0;
+      let totalDeficit = 0;
+      for (let index = 0; index < currentState.length; index += 1) {
+        if (context.mode === CoverageMode.ONE) {
+          totalDeficit += currentState[index] > 0 ? 0 : 1;
+        } else if (context.mode === CoverageMode.AT_LEAST_T) {
+          totalDeficit += Math.max(context.quota - bitCountBigInt(currentState[index]), 0);
+        } else {
+          totalDeficit += Math.max(context.sSubsetsByJ[index].length - bitCountBigInt(currentState[index]), 0);
+        }
+      }
+
+      candidates.slice(startIndex).forEach((candidate) => {
+        maxGain = Math.max(maxGain, calculateAdditionalUnits(currentState, candidate.effect, context));
+      });
+      if (maxGain === 0) return null;
+
+      const lowerBound = Math.ceil(totalDeficit / maxGain);
+      if (currentGroups.length + lowerBound > limit) return null;
+
+      const focusIndex = chooseFocusTarget(currentState, context);
+      const options = [];
+      for (let candidateIndex = startIndex; candidateIndex < candidates.length; candidateIndex += 1) {
+        const candidate = candidates[candidateIndex];
+        if (calculateFocusGain(currentState, candidate.effect, context, focusIndex) > 0) {
+          options.push({ candidateIndex, candidate });
+        }
+      }
+      options.sort((left, right) => (
+        calculateAdditionalUnits(currentState, right.candidate.effect, context) -
+        calculateAdditionalUnits(currentState, left.candidate.effect, context)
+      ));
+
+      for (const option of options) {
+        const mergedState = mergeState(currentState, option.candidate.effect, context);
+        const result = boundedDepthSearch(
+          candidates,
+          context,
+          option.candidateIndex + 1,
+          limit,
+          mergedState,
+          currentGroups.concat([option.candidate.group]),
+        );
+        if (result) return result;
+      }
+      return null;
+    }
+
+    function exactSearch(indexedCandidates, context, upperBound) {
+      const emptyState = new Array(context.jGroups.length).fill(context.mode === CoverageMode.ONE ? 0 : 0n);
+      const scored = [...indexedCandidates].sort((left, right) => (
+        calculateAdditionalUnits(emptyState, right.effect, context) -
+        calculateAdditionalUnits(emptyState, left.effect, context)
+      ));
+      for (let limit = 1; limit < upperBound; limit += 1) {
+        const result = boundedDepthSearch(scored, context, 0, limit, emptyState, []);
+        if (result) return result;
+      }
+      return null;
+    }
+
+    function solveRequest(request) {
+      const startedAt = performance.now();
+      const profileConfig = getProfileConfig(request.profile);
+      const context = buildContext(request.numbers, request, profileConfig);
+      const indexedCandidates = context.kGroups.map((group) => ({
+        group,
+        effect: buildCandidateEffect(group, context),
+        signature: group.reduce((sum, value) => sum + value, 0),
+      }));
+
+      const lowerBound = estimateLowerBound(indexedCandidates, context);
+      let bestGroups = null;
+      let bestPruned = 0;
+      let bestRepairs = 0;
+
+      for (let restartIndex = 0; restartIndex < profileConfig.restarts; restartIndex += 1) {
+        const greedy = greedyCover(indexedCandidates, context, restartIndex, profileConfig.choiceWindow);
+        const improved = improveSolution(greedy.groups, indexedCandidates, context, profileConfig.repairPairSearch);
+        if (!bestGroups || isBetterSolution(improved.groups, bestGroups)) {
+          bestGroups = improved.groups;
+          bestPruned = greedy.pruned;
+          bestRepairs = improved.improvements;
+        }
+      }
+
+      let chosenGroups = bestGroups || [];
+      let strategy = `${request.profile.toLowerCase()}-greedy`;
+      const exactEligible = (
+        request.allowExact &&
+        !context.sampledCandidates &&
+        indexedCandidates.length <= profileConfig.exactCandidateLimit &&
+        chosenGroups.length <= profileConfig.exactGroupLimit
+      );
+      let exactAttempted = false;
+      let exactSucceeded = false;
+      let exactSkipReason = "";
+
+      if (exactEligible) {
+        exactAttempted = true;
+        const exactGroups = exactSearch(indexedCandidates, context, chosenGroups.length);
+        if (exactGroups) {
+          exactSucceeded = true;
+          chosenGroups = exactGroups;
+          strategy = `${request.profile.toLowerCase()}-exact-search`;
+        }
+      } else {
+        exactSkipReason = deriveExactSkipReason(request, context, indexedCandidates, chosenGroups, profileConfig);
+      }
+
+      const runtimeMs = Math.max(1, Math.round(performance.now() - startedAt));
+      const coverageVerified = validateSolution(chosenGroups, indexedCandidates, context);
+      return {
+        groups: chosenGroups.map((group) => [...group]),
+        metadata: {
+          profile: request.profile,
+          strategy,
+          candidateCount: indexedCandidates.length,
+          targetCount: context.requirementCount,
+          lowerBound,
+          runtimeMs,
+          coverageVerified,
+          prunedGroups: bestPruned,
+          exactEligible,
+          exactAttempted,
+          exactSucceeded,
+          exactSkipReason,
+          sampledCandidates: context.sampledCandidates,
+          restartCount: profileConfig.restarts,
+          repairImprovements: bestRepairs,
+        },
+      };
+    }
+
+    function buildPayload(profileOverride = null) {
+      return {
+        m: getNumberField("m"),
+        n: getNumberField("n"),
+        k: getNumberField("k"),
+        j: getNumberField("j"),
+        s: getNumberField("s"),
+        mode: elements.mode.value,
+        profile: profileOverride || elements.profile.value,
+        quota: elements.mode.value === CoverageMode.AT_LEAST_T ? getNumberField("quota") : null,
+        numbers: parseNumbers(),
+        allowExact: true,
+      };
+    }
+
+    function validatePayload(payload) {
+      if (payload.m < 45 || payload.m > 54 || payload.n < 7 || payload.n > 25 || payload.k < 4 || payload.k > 7 || payload.j < 3 || payload.j > 7 || payload.s < 3 || payload.s > 7) {
+        throw new Error(t("parameterRange"));
+      }
+      if (payload.n > payload.m) throw new Error(t("nLessThanM"));
+      if (payload.numbers.length !== payload.n) throw new Error(t("selectedCountExact"));
+      if (new Set(payload.numbers).size !== payload.numbers.length) throw new Error(t("selectedUnique"));
+      if (payload.numbers.some((value) => Number.isNaN(value) || value < 1 || value > payload.m)) {
+        throw new Error(t("selectedRange"));
+      }
+      if (payload.s > payload.j) throw new Error(t("sLessThanJ"));
+      if (payload.j > payload.k) throw new Error(t("jLessThanK"));
+      if (payload.k > payload.n) throw new Error(t("kLessThanN"));
+      if (payload.mode === CoverageMode.AT_LEAST_T && !payload.quota) throw new Error(t("quotaRequired"));
+      if (payload.mode === CoverageMode.AT_LEAST_T && payload.quota > combinationCount(payload.j, payload.s)) throw new Error(t("quotaTooLarge"));
+    }
+
+    function renderGroups(groups) {
+      if (!groups.length) {
+        elements.groups.innerHTML = `<div class='group-card'>${t("noGroupsReturned")}</div>`;
+        return;
+      }
+      elements.groups.innerHTML = groups
+        .map((group, index) => (
+          `<div class="group-card"><strong>${t("group")} ${index + 1}</strong><br />${group.join(", ")}</div>`
+        ))
+        .join("");
+    }
+
+    function renderSummary(runId, resultCount, metadata) {
+      elements.summary.textContent =
+        `${t("run")} #${runId}\n` +
+        `${t("profile")}: ${metadata.profile}\n` +
+        `${t("resultGroups")}: ${resultCount}\n` +
+        `${t("strategy")}: ${metadata.strategy}\n` +
+        `${t("lowerBoundEstimate")}: ${metadata.lowerBound}\n` +
+        `${t("runtime")}: ${metadata.runtimeMs} ms\n` +
+        `${t("coverageVerified")}: ${metadata.coverageVerified ? t("yes") : t("no")}\n` +
+        `${t("groupsRemovedByPruning")}: ${metadata.prunedGroups}\n` +
+        `${t("repairImprovements")}: ${metadata.repairImprovements}\n` +
+        `${t("restartsUsed")}: ${metadata.restartCount}\n` +
+        `${t("candidateGroupsConsidered")}: ${metadata.candidateCount}\n` +
+        `${t("coverageTargets")}: ${metadata.targetCount}\n` +
+        `${t("sampledCandidates")}: ${metadata.sampledCandidates ? t("yes") : t("no")}\n` +
+        `${t("exactSearchEligible")}: ${metadata.exactEligible ? t("yes") : t("no")}\n` +
+        `${t("exactSearchAttempted")}: ${metadata.exactAttempted ? t("yes") : t("no")}\n` +
+        `${t("exactSearchSucceeded")}: ${metadata.exactSucceeded ? t("yes") : t("no")}` +
+        (metadata.exactSkipReason ? `\n${t("exactSearchNote")}: ${metadata.exactSkipReason}` : "");
+    }
+
+    function renderComparison(entries) {
+      if (!entries.length) {
+        elements.comparison.innerHTML = `<div class='summary-card'>${t("noComparisonYet")}</div>`;
+        return;
+      }
+      elements.comparison.innerHTML = entries
+        .map((entry, index) => (
+          `<div class="comparison-card ${index === 0 ? "comparison-card-best" : ""}">` +
+          `<strong>${entry.profile}</strong><br />` +
+          `${t("resultGroups")}: ${entry.resultCount}<br />` +
+          `${t("runtime")}: ${entry.metadata.runtimeMs} ms<br />` +
+          `${t("strategy")}: ${entry.metadata.strategy}<br />` +
+          `${t("candidates")}: ${entry.metadata.candidateCount}<br />` +
+          `${t("lowerBound")}: ${entry.metadata.lowerBound}<br />` +
+          `${t("sampled")}: ${entry.metadata.sampledCandidates ? t("yes") : t("no")}<br />` +
+          `${t("exactSucceededShort")}: ${entry.metadata.exactSucceeded ? t("yes") : t("no")}` +
+          `</div>`
+        ))
+        .join("");
+    }
+
+    function loadRuns() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRuns(runs) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(runs));
+    }
+
+    function exportRun(run) {
+      const blob = new Blob([JSON.stringify(run, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${run.storageName}.json`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderHistory() {
+      const runs = loadRuns();
+      if (!runs.length) {
+        elements.history.innerHTML = `<div class='history-item'>${t("noSavedRunsYet")}</div>`;
+        return;
+      }
+      elements.history.innerHTML = runs
+        .slice()
+        .reverse()
+        .map((run) => (
+          `<div class="history-item">` +
+          `<div><strong>${run.storageName}</strong></div>` +
+          `<div class="history-meta">${t("createdAt")}: ${run.createdAt} | ${t("profile")}=${run.profile} | ${t("results")}=${run.resultCount}</div>` +
+          `<div>${run.numbers.join(", ")}</div>` +
+          `<div class="history-actions">` +
+          `<button type="button" onclick="viewRun(${run.runId})">${t("view")}</button>` +
+          `<button type="button" onclick="exportRunById(${run.runId})">${t("exportJson")}</button>` +
+          `<button type="button" onclick="deleteRun(${run.runId})">${t("delete")}</button>` +
+          `</div>` +
+          `</div>`
+        ))
+        .join("");
+    }
+
+    function getNextRunId(runs) {
+      if (!runs.length) return 1;
+      return Math.max(...runs.map((run) => run.runId)) + 1;
+    }
+
+    function getRunIndexForParameters(runs, payload) {
+      return runs.filter((run) => (
+        run.m === payload.m &&
+        run.n === payload.n &&
+        run.k === payload.k &&
+        run.j === payload.j &&
+        run.s === payload.s
+      )).length + 1;
+    }
+
+    async function solveAndSave() {
+      try {
+        const payload = buildPayload();
+        validatePayload(payload);
+        setStatus(t("solvingLocal"));
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        const result = solveRequest(payload);
+        const runs = loadRuns();
+        const runId = getNextRunId(runs);
+        const runIndex = getRunIndexForParameters(runs, payload);
+        const storageName = `${payload.m}-${payload.n}-${payload.k}-${payload.j}-${payload.s}-${runIndex}-${result.groups.length}`;
+        const createdAt = new Date().toLocaleString();
+        const stored = {
+          runId,
+          createdAt,
+          storageName,
+          resultCount: result.groups.length,
+          m: payload.m,
+          n: payload.n,
+          k: payload.k,
+          j: payload.j,
+          s: payload.s,
+          mode: payload.mode,
+          quota: payload.quota,
+          profile: payload.profile,
+          numbers: payload.numbers,
+          groups: result.groups,
+          metadata: result.metadata,
+        };
+        runs.push(stored);
+        saveRuns(runs);
+        currentDisplayedRun = stored;
+        renderSummary(runId, result.groups.length, result.metadata);
+        renderGroups(result.groups);
+        renderHistory();
+        setStatus(t("solvedAndSaved"));
+      } catch (error) {
+        currentDisplayedRun = null;
+        elements.summary.textContent = error.message || t("solveFailed");
+        setStatus(t("solveFailed"));
+      }
+    }
+
+    async function compareProfiles() {
+      try {
+        const basePayload = buildPayload();
+        validatePayload(basePayload);
+        setStatus(t("comparingProfiles"));
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        const entries = [SolverProfile.FAST, SolverProfile.BALANCED, SolverProfile.STRONG].map((profile) => {
+          const result = solveRequest({ ...basePayload, profile });
+          return {
+            profile,
+            resultCount: result.groups.length,
+            metadata: result.metadata,
+          };
+        }).sort((left, right) => (
+          (left.resultCount - right.resultCount) ||
+          (left.metadata.runtimeMs - right.metadata.runtimeMs) ||
+          (left.metadata.candidateCount - right.metadata.candidateCount)
+        ));
+        currentComparisonEntries = entries;
+        renderComparison(entries);
+        setStatus(t("comparisonFinished"));
+      } catch (error) {
+        currentComparisonEntries = [];
+        elements.comparison.innerHTML = `<div class="summary-card">${error.message || t("comparisonFailed")}</div>`;
+        setStatus(t("comparisonFailed"));
+      }
+    }
+
+    function randomNumbers() {
+      const m = getNumberField("m");
+      const n = getNumberField("n");
+      if (n > m) {
+        setStatus(t("nLessThanM"));
+        return;
+      }
+      const pool = Array.from({ length: m }, (_, index) => index + 1);
+      for (let index = pool.length - 1; index > 0; index -= 1) {
+        const swapIndex = Math.floor(Math.random() * (index + 1));
+        [pool[index], pool[swapIndex]] = [pool[swapIndex], pool[index]];
+      }
+      elements.numbers.value = pool.slice(0, n).sort((a, b) => a - b).join(", ");
+      setStatus(t("randomGenerated"));
+    }
+
+    function handleModeChange() {
+      const showQuota = elements.mode.value === CoverageMode.AT_LEAST_T;
+      elements.quotaWrapper.classList.toggle("hidden", !showQuota);
+    }
+
+    function viewRun(runId) {
+      const runs = loadRuns();
+      const run = runs.find((item) => item.runId === runId);
+      if (!run) return;
+      currentDisplayedRun = run;
+      renderSummary(run.runId, run.resultCount, run.metadata);
+      renderGroups(run.groups);
+      setStatus(t("loadedRun"));
+    }
+
+    function exportRunById(runId) {
+      const runs = loadRuns();
+      const run = runs.find((item) => item.runId === runId);
+      if (!run) return;
+      exportRun(run);
+      setStatus(t("exportedRun"));
+    }
+
+    function deleteRun(runId) {
+      const runs = loadRuns().filter((item) => item.runId !== runId);
+      saveRuns(runs);
+      if (currentDisplayedRun && currentDisplayedRun.runId === runId) {
+        currentDisplayedRun = null;
+        elements.summary.textContent = t("noRunYet");
+        elements.groups.innerHTML = "";
+      }
+      renderHistory();
+      setStatus(t("deletedRun"));
+    }
+
+    window.viewRun = viewRun;
+    window.exportRunById = exportRunById;
+    window.deleteRun = deleteRun;
+
+    elements.mode.addEventListener("change", handleModeChange);
+    elements.randomBtn.addEventListener("click", randomNumbers);
+    elements.solveBtn.addEventListener("click", solveAndSave);
+    elements.compareBtn.addEventListener("click", compareProfiles);
+    elements.languageSelect.addEventListener("change", (event) => {
+      applyLanguage(event.target.value);
+    });
+
+    applyLanguage(currentLanguage);
+    handleModeChange();
+    renderHistory();
+  </script>
+</body>
+</html>

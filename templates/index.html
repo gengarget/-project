@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Optimal Samples Selection System</title>
+  <meta name="theme-color" content="#b6512d" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/static/app-icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <main class="page-shell">
+    <section class="hero">
+      <p class="eyebrow">CS360 / SE360 Project Workspace</p>
+      <h1>An Optimal Samples Selection System</h1>
+      <p class="intro">
+        Configure the coverage rule, generate or enter candidate numbers, and store
+        each run in SQLite with export files that match the project naming style.
+      </p>
+      <div class="hero-actions">
+        <button id="install-btn" type="button" class="hidden">Install App</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Parameters</h2>
+      <form id="solver-form" class="grid-form">
+        <label>
+          <span>m</span>
+          <input type="number" id="m" min="45" max="54" value="45" required />
+        </label>
+        <label>
+          <span>n</span>
+          <input type="number" id="n" min="7" max="25" value="8" required />
+        </label>
+        <label>
+          <span>k</span>
+          <input type="number" id="k" min="4" max="7" value="6" required />
+        </label>
+        <label>
+          <span>j (s-k)</span>
+          <input type="number" id="j" min="3" max="7" value="5" required />
+        </label>
+        <label>
+          <span>s</span>
+          <input type="number" id="s" min="3" max="7" value="5" required />
+        </label>
+        <label>
+          <span>Coverage mode</span>
+          <select id="mode">
+            <option value="ONE">ONE</option>
+            <option value="AT_LEAST_T">AT_LEAST_T</option>
+            <option value="ALL">ALL</option>
+          </select>
+        </label>
+        <label>
+          <span>Solver profile</span>
+          <select id="profile">
+            <option value="FAST">FAST</option>
+            <option value="BALANCED" selected>BALANCED</option>
+            <option value="STRONG">STRONG</option>
+          </select>
+        </label>
+        <label id="quota-wrapper" class="hidden">
+          <span>Quota</span>
+          <input type="number" id="quota" min="1" value="4" />
+        </label>
+      </form>
+
+      <div class="button-row">
+        <button id="random-btn" type="button">Randomly Select n Numbers</button>
+        <button id="solve-btn" type="button" class="primary">Solve and Save</button>
+        <button id="compare-btn" type="button">Compare Profiles</button>
+      </div>
+
+      <label class="manual-box">
+        <span>Selected numbers</span>
+        <textarea id="numbers" rows="4" placeholder="Example: 1, 2, 3, 4, 5, 6, 7, 8"></textarea>
+      </label>
+    </section>
+
+    <section class="panel split">
+      <div>
+        <h2>Current Result</h2>
+        <div id="summary" class="summary-card">No run yet.</div>
+        <div id="groups" class="groups"></div>
+        <h2 class="section-gap">Verification Report</h2>
+        <div id="verification" class="verification-card">No verification yet.</div>
+        <h2 class="section-gap">Profile Comparison</h2>
+        <div id="comparison" class="comparison-grid">
+          <div class="summary-card">No comparison yet.</div>
+        </div>
+      </div>
+      <div>
+        <h2>Saved Runs</h2>
+        <div id="history" class="history"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
